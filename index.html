@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lucky Wheel - Starr888</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Padauk', sans-serif;
+            background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+            overflow-x: hidden;
+            color: white;
+            min-height: 100vh;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 88vw;
+            max-width: 380px;
+            aspect-ratio: 1 / 1;
+            margin: 15px auto;
+            filter: drop-shadow(0 0 25px rgba(234, 179, 8, 0.5));
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #fbbf24;
+            transition: transform 5s cubic-bezier(0.15, 0, 0.15, 1);
+            background: #1e293b;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 45px;
+            background: #ef4444;
+            clip-path: polygon(50% 100%, 15% 0%, 85% 0%);
+            z-index: 40;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+            border-bottom: 2px solid white;
+        }
+
+        .spin-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 65px;
+            height: 65px;
+            background: radial-gradient(circle, #fbbf24, #b45309);
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            color: #000;
+            font-weight: 900;
+            cursor: pointer;
+            z-index: 50;
+            box-shadow: 0 0 15px rgba(0,0,0,0.6), inset 0 0 5px rgba(255,255,255,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .spin-button.disabled {
+            background: #475569;
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 2px solid #fbbf24;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 0 0 60px rgba(0,0,0,1);
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 85%;
+            max-width: 300px;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -150%); opacity: 0; }
+            100% { transform: translate(-50%, -50%); opacity: 1; }
+        }
+
+        #loader {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 25px;
+            height: 25px;
+            border: 3px solid #334155;
+            border-top: 3px solid #fbbf24;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            z-index: 60;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start p-4 pt-4 md:pt-10">
+
+    <div id="loader"></div>
+
+    <div class="text-center mb-4">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-yellow-500 mb-1 tracking-wider uppercase">Lucky Spin</h1>
+        <p class="text-blue-300 font-bold tracking-widest text-xs md:text-sm uppercase">ငွေသွင်းရန် လုံးဝမလို</p>
+    </div>
+
+    <div class="w-full max-w-xs mb-4 space-y-2">
+        <label class="block text-center text-yellow-400 text-xs font-bold uppercase tracking-widest">Spin Code ထည့်ပါ</label>
+        <input type="text" id="spinCode" placeholder="Enter Code Here..." 
+               class="w-full bg-slate-900 border-2 border-yellow-700 rounded-xl py-3 px-4 text-center text-lg font-bold text-white focus:outline-none focus:border-yellow-400 transition-all shadow-inner">
+    </div>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheel"></canvas>
+        <button id="spinBtn" class="spin-button">SPIN</button>
+    </div>
+
+    <div class="mt-4 flex flex-col gap-3 w-full max-w-xs">
+        <a href="https://t.me/Starr888_bot" target="_blank" 
+           class="bg-sky-600 hover:bg-sky-500 text-white py-3 px-6 rounded-xl font-bold flex flex-col items-center justify-center gap-1 shadow-xl transition-all active:scale-95 border-b-4 border-sky-800">
+            <span class="text-sm md:text-base uppercase">Code တောင်းရန် / ငွေထုတ်ရန်</span>
+            <span class="text-[10px] opacity-80 italic">Telegram Bot သို့ သွားမည်</span>
+        </a>
+    </div>
+
+    <div id="msgBox" class="fixed bottom-12 bg-gray-900 border border-yellow-600 text-yellow-400 px-6 py-3 rounded-2xl font-bold opacity-0 transition-opacity pointer-events-none z-50 text-sm shadow-2xl text-center">
+        စစ်ဆေးနေပါသည်...
+    </div>
+
+    <div id="resultModal" class="result-modal">
+        <div id="resultStatus" class="text-yellow-500 text-sm font-bold mb-1 uppercase">ဂုဏ်ယူပါသည်!</div>
+        <div id="resultValue" class="text-4xl font-black text-white mb-6 drop-shadow-lg"></div>
+        <button onclick="closeModal()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-700 text-black py-3 rounded-xl font-black uppercase tracking-wider active:scale-95 transition-transform">
+            လက်ခံမည်
+        </button>
+    </div>
+
+    <script type="module">
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const spinCodeInput = document.getElementById('spinCode');
+        const resultModal = document.getElementById('resultModal');
+        const resultValue = document.getElementById('resultValue');
+        const msgBox = document.getElementById('msgBox');
+        const loader = document.getElementById('loader');
+
+        // URL အသစ်ကို ဤနေရာတွင် ထည့်ရန် မမေ့ပါနှင့်
+        // Deployment လုပ်ပြီးတိုင်း ရလာတဲ့ Web App URL ကို ဒီမှာ အစားထိုးပါ
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwU1PQKLmdkT3a4InwxKoR710iPJIeEVNb5cvCAdwf4YcQoDjn9rKIm8gf_FIGIWuQ1rg/exec'; 
+
+        const prizes = ["100", "200", "500", "1000", "ဗလာ", "2000", "3000", "5000", "10000", "20000", "50000"];
+        const colors = ["#1e40af", "#b91c1c", "#15803d", "#a21caf", "#44403c", "#ea580c", "#0369a1", "#065f46", "#4338ca", "#be185d", "#111827"];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        function initWheel() {
+            const size = canvas.parentElement.offsetWidth;
+            canvas.width = size * 2;
+            canvas.height = size * 2;
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+            const sliceAngle = (2 * Math.PI) / prizes.length;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            prizes.forEach((prize, i) => {
+                const angle = i * sliceAngle;
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + sliceAngle);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.15)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + sliceAngle / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                const fontSize = radius * 0.16;
+                ctx.font = `bold ${fontSize}px Padauk`;
+                ctx.fillText(prize, radius - (radius * 0.12), fontSize / 3);
+                ctx.restore();
+            });
+        }
+
+        function getWeightedPrizeIndex() {
+            const rand = Math.random() * 100;
+            if (rand < 40) return prizes.indexOf("ဗလာ");
+            if (rand < 70) return prizes.indexOf(["100", "200", "500"][Math.floor(Math.random() * 3)]);
+            if (rand < 90) return prizes.indexOf(["1000", "2000"][Math.floor(Math.random() * 2)]);
+            if (rand < 99) return prizes.indexOf("3000");
+            return prizes.indexOf("5000");
+        }
+
+        // Google Sheet ဘက်က Code ကို စစ်ဆေးရန် (JSONP နည်းလမ်း)
+        function checkCodeInSheet(code) {
+            return new Promise((resolve, reject) => {
+                // Time-out သတ်မှတ်ခြင်း (၁၀ စက္ကန့်ကြာရင် Error ပြရန်)
+                const timeout = setTimeout(() => {
+                    reject(new Error('Connection Timeout'));
+                }, 10000);
+
+                const callbackName = 'jsonp_callback_' + Math.round(100000 * Math.random());
+                window[callbackName] = function(data) {
+                    clearTimeout(timeout);
+                    delete window[callbackName];
+                    const scriptTag = document.getElementById(callbackName);
+                    if (scriptTag) document.body.removeChild(scriptTag);
+                    resolve(data); 
+                };
+
+                const script = document.createElement('script');
+                script.id = callbackName;
+                script.src = `${GOOGLE_SCRIPT_URL}?code=${encodeURIComponent(code)}&callback=${callbackName}`;
+                script.onerror = () => {
+                    clearTimeout(timeout);
+                    delete window[callbackName];
+                    if (document.getElementById(callbackName)) document.body.removeChild(script);
+                    reject(new Error('Script load error'));
+                };
+                document.body.appendChild(script);
+            });
+        }
+
+        async function saveToSheet(code, prize) {
+            try {
+                loader.style.display = 'block';
+                // POST request အတွက် no-cors mode သုံးရပါမယ်
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, prize: prize })
+                });
+            } catch (error) {
+                console.error('Save error:', error);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        spinBtn.addEventListener('click', async () => {
+            if (isSpinning) return;
+            const enteredCode = spinCodeInput.value.trim().toUpperCase();
+            
+            if (!enteredCode) {
+                showMsg("Code အရင်ထည့်ပါ");
+                return;
+            }
+
+            try {
+                loader.style.display = 'block';
+                showMsg("စစ်ဆေးနေပါသည်...");
+                
+                // Code စစ်ဆေးခြင်း
+                const checkResult = await checkCodeInSheet(enteredCode);
+                loader.style.display = 'none';
+
+                if (!checkResult || !checkResult.exists) {
+                    showMsg("ဤ Code သည် စာရင်းထဲတွင်မရှိပါ");
+                    return;
+                }
+
+                if (checkResult.alreadyUsed) {
+                    showMsg("ဤ Code သည် အသုံးပြုပြီးသားဖြစ်သည်");
+                    return;
+                }
+
+                if (!checkResult.valid) {
+                    showMsg("Code မှားယွင်းနေပါသည်");
+                    return;
+                }
+
+                // Spin စတင်ခြင်း
+                isSpinning = true;
+                spinBtn.classList.add('disabled');
+                const prizeIndex = getWeightedPrizeIndex();
+                const sliceSize = 360 / prizes.length;
+                const extraSpins = 10; 
+                const stopAngle = (prizes.length - prizeIndex) * sliceSize - (sliceSize / 2) - 90;
+                
+                // လက်ရှိလည်ပတ်မှုကို အခြေခံ၍ အသစ်ပေါင်းထည့်ခြင်း
+                currentRotation += (360 - (currentRotation % 360)) + (extraSpins * 360) + stopAngle;
+                canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+                setTimeout(async () => {
+                    isSpinning = false;
+                    spinBtn.classList.remove('disabled');
+                    const prize = prizes[prizeIndex];
+                    
+                    // ရလဒ်ပြသခြင်း
+                    showResult(prize);
+                    
+                    // Sheet ထဲတွင် သိမ်းဆည်းခြင်း
+                    await saveToSheet(enteredCode, prize);
+                    spinCodeInput.value = "";
+                }, 5200);
+
+            } catch (e) {
+                loader.style.display = 'none';
+                showMsg("ဆက်သွယ်မှု အမှားအယွင်းရှိနေပါသည်");
+                console.error("Check Error:", e);
+            }
+        });
+
+        function showResult(prize) {
+            const isLose = prize === "ဗလာ";
+            document.getElementById('resultStatus').innerText = isLose ? "စိတ်မကောင်းပါဘူး" : "ဂုဏ်ယူပါသည်!";
+            resultValue.innerText = isLose ? "ဗလာ" : prize + " K";
+            resultModal.style.display = 'block';
+            if (!isLose) {
+                confetti({ 
+                    particleCount: 150, 
+                    spread: 80, 
+                    origin: { y: 0.6 },
+                    colors: ['#fbbf24', '#ffffff', '#ef4444']
+                });
+            }
+        }
+
+        function showMsg(text) {
+            msgBox.innerText = text;
+            msgBox.style.opacity = "1";
+            setTimeout(() => {
+                if (msgBox.innerText === text) msgBox.style.opacity = "0";
+            }, 3000);
+        }
+
+        window.closeModal = function() { resultModal.style.display = 'none'; };
+        window.addEventListener('resize', initWheel);
+        initWheel();
+    </script>
+</body>
+</html>
